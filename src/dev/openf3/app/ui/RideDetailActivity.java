@@ -167,6 +167,8 @@ public final class RideDetailActivity extends Activity {
 
         // Compute stats from samples
         int maxSpdRaw = 0, maxPwrW = 0, maxRegenW = 0, minTempC10 = Integer.MAX_VALUE, maxTempC10 = Integer.MIN_VALUE;
+        int minBmsC = Integer.MAX_VALUE, maxBmsC = Integer.MIN_VALUE;
+        boolean anyBmsTemp = false;
         long sumSpd = 0, sumPwr = 0;
         int spdCnt = 0, pwrCnt = 0, gpsCnt = 0;
         for (TripStore.Sample s : samples) {
@@ -177,6 +179,11 @@ public final class RideDetailActivity extends Activity {
             if (s.powerW > 5) { sumPwr += s.powerW; pwrCnt++; }
             if (s.tempC10 < minTempC10) minTempC10 = s.tempC10;
             if (s.tempC10 > maxTempC10) maxTempC10 = s.tempC10;
+            if (s.hasBmsTemp) {
+                anyBmsTemp = true;
+                if (s.bmsTempC < minBmsC) minBmsC = s.bmsTempC;
+                if (s.bmsTempC > maxBmsC) maxBmsC = s.bmsTempC;
+            }
             if (s.hasGps) gpsCnt++;
         }
         long mins = Math.max(1, (trip.endMs - trip.startMs) / 60_000L);
@@ -197,8 +204,11 @@ public final class RideDetailActivity extends Activity {
         addMini(sr, "AVG / PEAK W", maxRegenW > 5
                 ? String.format(Locale.US, "%.0f / %d / -%d W", avgPwr, maxPwrW, maxRegenW)
                 : String.format(Locale.US, "%.0f / %d W", avgPwr, maxPwrW), false);
-        String tStr = samples.isEmpty() ? "—" : String.format(Locale.US, "%.0f–%.0f°C", minTempC10 / 10.0, maxTempC10 / 10.0);
-        addMini(sr, "TEMP", tStr, true);
+        String tStr = samples.isEmpty() ? "—"
+                : (anyBmsTemp
+                        ? String.format(Locale.US, "%.0f–%.0f° / %d–%d°", minTempC10 / 10.0, maxTempC10 / 10.0, minBmsC, maxBmsC)
+                        : String.format(Locale.US, "%.0f–%.0f°C", minTempC10 / 10.0, maxTempC10 / 10.0));
+        addMini(sr, anyBmsTemp ? "BODY / BMS" : "TEMP", tStr, true);
         sum.addView(sr);
         root.addView(sum);
 
@@ -272,6 +282,7 @@ public final class RideDetailActivity extends Activity {
             float[] socArr = new float[samples.size()];
             float[] vltArr = new float[samples.size()];
             float[] tmpArr = new float[samples.size()];
+            float[] bmsTmpArr = anyBmsTemp ? new float[samples.size()] : null;
             for (int i = 0; i < samples.size(); i++) {
                 TripStore.Sample s = samples.get(i);
                 spdArr[i] = s.speedRaw / 10f;
@@ -279,12 +290,16 @@ public final class RideDetailActivity extends Activity {
                 socArr[i] = s.soc;
                 vltArr[i] = s.voltC100 / 100f;
                 tmpArr[i] = s.tempC10 / 10f;
+                if (bmsTmpArr != null) {
+                    bmsTmpArr[i] = s.hasBmsTemp ? s.bmsTempC : Float.NaN;
+                }
             }
-            addChartCard(root, "SPEED CURVE (km/h)", spdArr, BLUE, 22f, "km/h");
-            addChartCard(root, "POWER CURVE (W)", pwrArr, AMBER, 1200f, "W");
-            addChartCard(root, "BATTERY (%)", socArr, GREEN, 100f, "%");
-            addChartCard(root, "PACK VOLTAGE (V)", vltArr, 0xFFBC8CFF, 55f, "V");
-            addChartCard(root, "TEMPERATURE (°C)", tmpArr, 0xFFF78166, 35f, "°C");
+            addChartCard(root, "SPEED CURVE (km/h)", spdArr, BLUE, null, 0, null, null, 22f, "km/h");
+            addChartCard(root, "POWER CURVE (W)", pwrArr, AMBER, null, 0, null, null, 1200f, "W");
+            addChartCard(root, "BATTERY (%)", socArr, GREEN, null, 0, null, null, 100f, "%");
+            addChartCard(root, "PACK VOLTAGE (V)", vltArr, 0xFFBC8CFF, null, 0, null, null, 55f, "V");
+            addChartCard(root, "TEMPERATURE (°C)", tmpArr, 0xFFF78166,
+                    bmsTmpArr, 0xFF56D4DD, "Body", anyBmsTemp ? "BMS" : null, 35f, "°C");
         } else {
             LinearLayout empty = card();
             empty.addView(txt("Not enough telemetry samples recorded yet for curves.", 13, MUTED, false));
@@ -327,10 +342,24 @@ public final class RideDetailActivity extends Activity {
         row.addView(box);
     }
 
-    private void addChartCard(LinearLayout root, String title, float[] data, int color, float minCeil, String unit) {
+    private void addChartCard(LinearLayout root, String title, float[] data, int color,
+                              float[] data2, int color2, String lbl1, String lbl2, float minCeil, String unit) {
         LinearLayout c = card();
-        c.addView(txt(title, 11, MUTED, true));
-        LineChartView chart = new LineChartView(this, data, color, minCeil, unit);
+        LinearLayout hdr = new LinearLayout(this);
+        hdr.setOrientation(LinearLayout.HORIZONTAL);
+        hdr.setGravity(Gravity.CENTER_VERTICAL);
+        TextView tvTitle = txt(title, 11, MUTED, true);
+        tvTitle.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        hdr.addView(tvTitle);
+        if (lbl1 != null) {
+            hdr.addView(txt("━ " + lbl1, 10.5f, color, true));
+        }
+        if (lbl2 != null && data2 != null) {
+            TextView tv2 = txt("   ━ " + lbl2, 10.5f, color2, true);
+            hdr.addView(tv2);
+        }
+        c.addView(hdr);
+        LineChartView chart = new LineChartView(this, data, color, data2, color2, minCeil, unit);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(130));
         lp.topMargin = dp(8);
@@ -375,23 +404,27 @@ public final class RideDetailActivity extends Activity {
 
     private static final class LineChartView extends View {
         private final float[] data;
-        private final int color;
+        private final float[] data2;
         private final float minCeil;
         private final String unit;
         private final Paint lineP = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint line2P = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint fillP = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint gridP = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint textP = new Paint(Paint.ANTI_ALIAS_FLAG);
 
-        LineChartView(Context ctx, float[] data, int color, float minCeil, String unit) {
+        LineChartView(Context ctx, float[] data, int color, float[] data2, int color2, float minCeil, String unit) {
             super(ctx);
             this.data = data;
-            this.color = color;
+            this.data2 = data2;
             this.minCeil = minCeil;
             this.unit = unit;
             lineP.setColor(color);
             lineP.setStyle(Paint.Style.STROKE);
             lineP.setStrokeWidth(4f);
+            line2P.setColor(color2);
+            line2P.setStyle(Paint.Style.STROKE);
+            line2P.setStrokeWidth(4.2f);
             fillP.setColor((color & 0x00FFFFFF) | 0x2E000000);
             fillP.setStyle(Paint.Style.FILL);
             gridP.setColor(0xFF2B313A);
@@ -409,12 +442,31 @@ public final class RideDetailActivity extends Activity {
             float pw = w - padL - padR, ph = h - padT - padB;
             if (pw <= 10 || ph <= 10) return;
 
-            float min = Float.MAX_VALUE, max = Float.MIN_VALUE;
-            for (float v : data) { if (v < min) min = v; if (v > max) max = v; }
+            float min = Float.MAX_VALUE, max = -Float.MAX_VALUE;
+            for (float v : data) {
+                if (!Float.isNaN(v)) {
+                    if (v < min) min = v;
+                    if (v > max) max = v;
+                }
+            }
+            if (data2 != null) {
+                for (float v : data2) {
+                    if (!Float.isNaN(v)) {
+                        if (v < min) min = v;
+                        if (v > max) max = v;
+                    }
+                }
+            }
+            if (min > max) return;
             boolean signed = "W".equals(unit) && min < -1f;
-            float lo = ("V".equals(unit) || "%".equals(unit) || "°C".equals(unit))
-                    ? Math.max(0f, min - (max - min) * 0.15f - 0.5f)
-                    : (signed ? min * 1.15f : 0f);
+            float lo;
+            if ("°C".equals(unit)) {
+                lo = min - (max - min) * 0.15f - 1.0f;
+            } else if ("V".equals(unit) || "%".equals(unit)) {
+                lo = Math.max(0f, min - (max - min) * 0.15f - 0.5f);
+            } else {
+                lo = signed ? min * 1.15f : 0f;
+            }
             float hi = Math.max(lo + 1f, Math.max(max * 1.05f, lo <= 0f ? Math.min(minCeil, Math.max(0f, max) * 1.25f + 1f) : max + 0.5f));
             if (max <= minCeil && !signed && lo == 0f) hi = Math.max(max, minCeil * 0.2f);
             if (signed && hi < minCeil * 0.2f) hi = minCeil * 0.2f;
@@ -454,6 +506,26 @@ public final class RideDetailActivity extends Activity {
             fill.close();
             canvas.drawPath(fill, fillP);
             canvas.drawPath(line, lineP);
+
+            if (data2 != null && data2.length >= 2) {
+                Path line2 = new Path();
+                boolean started = false;
+                for (int i = 0; i < data2.length; i++) {
+                    if (Float.isNaN(data2[i])) {
+                        started = false;
+                        continue;
+                    }
+                    float x = padL + pw * (i / (float) (data2.length - 1));
+                    float y = padT + ph * (1f - Math.max(0f, Math.min(1f, (data2[i] - lo) / (hi - lo))));
+                    if (!started) {
+                        line2.moveTo(x, y);
+                        started = true;
+                    } else {
+                        line2.lineTo(x, y);
+                    }
+                }
+                canvas.drawPath(line2, line2P);
+            }
         }
     }
 

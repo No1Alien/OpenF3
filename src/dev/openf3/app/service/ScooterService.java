@@ -846,6 +846,13 @@ public final class ScooterService extends Service {
             }
         }
 
+        if (!firstDetailsDone || forceNextPollDetails || now - lastDetailsPollMs >= 60_000L) {
+            c.pollDetails(state, !firstDetailsDone);
+            firstDetailsDone = true;
+            forceNextPollDetails = false;
+            lastDetailsPollMs = now;
+        }
+
         if (prefs.isAutoRecord() && ((state.awake && !state.charging) || state.speedRaw > 0)) {
             // Store signed BMS power directly (+ = discharge, - = charge/regen).
             int recPowerW = (int) Math.round((state.voltC100 / 100.0) * (state.curC100 / 100.0));
@@ -860,6 +867,7 @@ public final class ScooterService extends Service {
             }
             tripStore.recordSample(state.speedRaw, recPowerW,
                     state.voltC100, state.curC100, state.batteryPct, state.bodyTempC10,
+                    firstDetailsDone, state.bmsTemp1C,
                     state.odoDm, freshGps, lat, lon, alt);
         }
 
@@ -869,12 +877,6 @@ public final class ScooterService extends Service {
         state.chargeUsedPct = cs.usedPct;
         state.hasLearnedRange = cs.hasLearned;
         state.learnedKmPerPct = cs.kmPerPct;
-        if (!firstDetailsDone || forceNextPollDetails || now - lastDetailsPollMs >= 60_000L) {
-            c.pollDetails(state, !firstDetailsDone);
-            firstDetailsDone = true;
-            forceNextPollDetails = false;
-            lastDetailsPollMs = now;
-        }
         state.linkState = ScooterState.LinkState.CONNECTED;
         state.updatedMs = now;
         state.statusText = state.charging

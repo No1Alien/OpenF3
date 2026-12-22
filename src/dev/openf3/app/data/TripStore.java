@@ -18,7 +18,7 @@ import java.util.TimeZone;
  */
 public final class TripStore extends SQLiteOpenHelper {
     private static final String DB_NAME = "openf3_trips.db";
-    private static final int DB_VER = 2;
+    private static final int DB_VER = 3;
     private static final long MERGE_WINDOW_MS = 10 * 60_000L;
     private static final int MAX_PENDING_SAMPLES = 180;
 
@@ -84,6 +84,8 @@ public final class TripStore extends SQLiteOpenHelper {
         public final int curC100;
         public final int soc;
         public final int tempC10;
+        public final boolean hasBmsTemp;
+        public final int bmsTempC;
         public final long odoDm;
         public final boolean hasGps;
         public final double lat;
@@ -91,7 +93,7 @@ public final class TripStore extends SQLiteOpenHelper {
         public final double altM;
 
         public Sample(long tsMs, int speedRaw, int powerW, int voltC100, int curC100,
-                      int soc, int tempC10, long odoDm,
+                      int soc, int tempC10, boolean hasBmsTemp, int bmsTempC, long odoDm,
                       boolean hasGps, double lat, double lon, double altM) {
             this.tsMs = tsMs;
             this.speedRaw = speedRaw;
@@ -100,6 +102,8 @@ public final class TripStore extends SQLiteOpenHelper {
             this.curC100 = curC100;
             this.soc = soc;
             this.tempC10 = tempC10;
+            this.hasBmsTemp = hasBmsTemp;
+            this.bmsTempC = bmsTempC;
             this.odoDm = odoDm;
             this.hasGps = hasGps;
             this.lat = lat;
@@ -147,6 +151,7 @@ public final class TripStore extends SQLiteOpenHelper {
                 + "cur_c100 INTEGER NOT NULL,"
                 + "soc INTEGER NOT NULL,"
                 + "temp_c10 INTEGER NOT NULL,"
+                + "bms_temp_c INTEGER,"
                 + "odo_dm INTEGER NOT NULL,"
                 + "lat REAL,"
                 + "lon REAL,"
@@ -158,6 +163,11 @@ public final class TripStore extends SQLiteOpenHelper {
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
         if (oldVersion < 2) {
             createSamplesTable(db);
+        }
+        if (oldVersion < 3) {
+            try {
+                db.execSQL("ALTER TABLE trip_samples ADD COLUMN bms_temp_c INTEGER");
+            } catch (Throwable ignored) {}
         }
     }
 
@@ -219,7 +229,7 @@ public final class TripStore extends SQLiteOpenHelper {
      * Buffers until distance reaches 0.1 km so parked sessions never pollute SQLite.
      */
     public synchronized void recordSample(int speedRaw, int powerW, int voltC100, int curC100,
-                                          int soc, int tempC10, long odoDm,
+                                          int soc, int tempC10, boolean hasBmsTemp, int bmsTempC, long odoDm,
                                           boolean hasGps, double lat, double lon, double altM) {
         if (odoDm <= 0) return;
         long now = System.currentTimeMillis();
@@ -232,8 +242,8 @@ public final class TripStore extends SQLiteOpenHelper {
         }
         lastSampleTsMs = now;
 
-        Sample s = new Sample(now, speedRaw, powerW, voltC100, curC100, soc, tempC10, odoDm,
-                hasGps, lat, lon, altM);
+        Sample s = new Sample(now, speedRaw, powerW, voltC100, curC100, soc, tempC10,
+                hasBmsTemp, bmsTempC, odoDm, hasGps, lat, lon, altM);
         if (activeRowId >= 0) {
             insertSample(getWritableDatabase(), activeRowId, s);
         } else {
@@ -271,6 +281,11 @@ public final class TripStore extends SQLiteOpenHelper {
         cv.put("cur_c100", s.curC100);
         cv.put("soc", s.soc);
         cv.put("temp_c10", s.tempC10);
+        if (s.hasBmsTemp) {
+            cv.put("bms_temp_c", s.bmsTempC);
+        } else {
+            cv.putNull("bms_temp_c");
+        }
         cv.put("odo_dm", s.odoDm);
         if (s.hasGps) {
             cv.put("lat", s.lat);
@@ -358,14 +373,15 @@ public final class TripStore extends SQLiteOpenHelper {
         return null;
     }
 
-    /** Computes observed km/% efficiency grouped by average body temperature across logged rides. */
+    /** Computes observed km/% efficiency grouped by average BMS (or body fallback) temp across logged rides. */
     public synchronized List<TempBucket> getTempEfficiencyBuckets() {
         String[] labels = {"< 5°C", "5–12°C", "12–20°C", "≥ 20°C"};
         int[] trips = new int[4];
         double[] km = new double[4];
         int[] pct = new int[4];
         SQLiteDatabase db = getReadableDatabase();
-        String sql = "SELECT t.dist_dm, t.start_soc - t.end_soc AS used_pct, AVG(s.temp_c10) AS tavg "
+        String sql = "SELECT t.dist_dm, t.start_soc - t.end_soc AS used_pct, "
+                + "COALESCE(AVG(s.bms_temp_c), AVG(s.temp_c10) / 10.0) AS avg_c "
                 + "FROM trips t JOIN trip_samples s ON s.trip_id = t.id "
                 + "WHERE t.dist_dm >= 5 AND (t.start_soc - t.end_soc) >= 2 "
                 + "GROUP BY t.id";
@@ -375,7 +391,7 @@ public final class TripStore extends SQLiteOpenHelper {
                 int used = c.getInt(1);
                 double rate = dKm / used;
                 if (rate < 0.08 || rate > 0.90) continue;
-                double avgC = c.getDouble(2) / 10.0;
+                double avgC = c.getDouble(2);
                 int idx = avgC < 5.0 ? 0 : (avgC < 12.0 ? 1 : (avgC < 20.0 ? 2 : 3));
                 trips[idx]++;
                 km[idx] += dKm;
@@ -395,16 +411,19 @@ public final class TripStore extends SQLiteOpenHelper {
         List<Sample> out = new ArrayList<>();
         SQLiteDatabase db = getReadableDatabase();
         try (Cursor c = db.rawQuery(
-                "SELECT ts_ms,speed_raw,power_w,volt_c100,cur_c100,soc,temp_c10,odo_dm,lat,lon,alt_m "
+                "SELECT ts_ms,speed_raw,power_w,volt_c100,cur_c100,soc,temp_c10,bms_temp_c,odo_dm,lat,lon,alt_m "
                         + "FROM trip_samples WHERE trip_id=? ORDER BY ts_ms ASC",
                 new String[]{String.valueOf(tripId)})) {
             while (c.moveToNext()) {
-                boolean hasGps = !c.isNull(8) && !c.isNull(9);
+                boolean hasBms = !c.isNull(7);
+                boolean hasGps = !c.isNull(9) && !c.isNull(10);
                 out.add(new Sample(c.getLong(0), c.getInt(1), c.getInt(2),
-                        c.getInt(3), c.getInt(4), c.getInt(5), c.getInt(6), c.getLong(7),
-                        hasGps, hasGps ? c.getDouble(8) : 0.0,
-                        hasGps ? c.getDouble(9) : 0.0,
-                        c.isNull(10) ? 0.0 : c.getDouble(10)));
+                        c.getInt(3), c.getInt(4), c.getInt(5), c.getInt(6),
+                        hasBms, hasBms ? c.getInt(7) : 0,
+                        c.getLong(8),
+                        hasGps, hasGps ? c.getDouble(9) : 0.0,
+                        hasGps ? c.getDouble(10) : 0.0,
+                        c.isNull(11) ? 0.0 : c.getDouble(11)));
             }
         }
         return out;
@@ -415,7 +434,7 @@ public final class TripStore extends SQLiteOpenHelper {
         SimpleDateFormat iso = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US);
         iso.setTimeZone(TimeZone.getTimeZone("UTC"));
         StringBuilder sb = new StringBuilder();
-        sb.append("timestamp,speed_kmh,power_w,voltage_v,current_a,soc_pct,temp_c,odo_km,lat,lon,alt_m\n");
+        sb.append("timestamp,speed_kmh,power_w,voltage_v,current_a,soc_pct,body_temp_c,bms_temp_c,odo_km,lat,lon,alt_m\n");
         for (Sample s : samples) {
             sb.append(iso.format(new Date(s.tsMs))).append(',')
                     .append(String.format(Locale.US, "%.1f", s.speedRaw / 10.0)).append(',')
@@ -424,6 +443,7 @@ public final class TripStore extends SQLiteOpenHelper {
                     .append(String.format(Locale.US, "%.2f", s.curC100 / 100.0)).append(',')
                     .append(s.soc).append(',')
                     .append(String.format(Locale.US, "%.1f", s.tempC10 / 10.0)).append(',')
+                    .append(s.hasBmsTemp ? String.valueOf(s.bmsTempC) : "").append(',')
                     .append(String.format(Locale.US, "%.1f", s.odoDm / 10.0)).append(',');
             if (s.hasGps) {
                 sb.append(String.format(Locale.US, "%.6f,%.6f,%.1f", s.lat, s.lon, s.altM));
