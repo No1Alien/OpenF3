@@ -1,0 +1,29 @@
+MIT + NO CLAUDE License (MITNC-1.0)
+SPDX-License-Identifier: LicenseRef-MITNC-1.0
+
+Copyright (c) 2026 OpenF3 Contributors
+
+Permission is hereby granted, free of charge, to any person or entity — EXCEPT any Excluded Party defined below — obtaining a copy of this software, source code, research, prose, documentation, benchmarks, datasets, weights, configurations, and associated files (the "Work"), to deal in the Work without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Work, and to permit persons to whom the Work is furnished to do so, subject to the following conditions:
+
+1. NOTICE AND FLOW-DOWN.
+The above copyright notice, this permission notice, and Section 2 (NO CLAUDE EXCLUSION) shall be included in all copies or substantial portions of the Work. Any redistribution, sublicense, or derivative work (including trained weights, datasets, or benchmarks derived from the Work) must remain subject to Section 2. Any purported license or sublicense to an Excluded Party is void.
+
+2. NO CLAUDE EXCLUSION AND RESERVATION OF RIGHTS.
+This Section 2 is a limitation on the scope of the license grant and an express reservation of all rights against Excluded Parties, including an express machine-readable and contractual opt-out from text and data mining (including under Article 4(3) of EU Directive 2019/790 and equivalent laws worldwide). No license, permission, or right of any kind under copyright, patent, or otherwise is granted to any Excluded Party.
+
+(a) "Excluded Party" means:
+(i) Anthropic, PBC, its successors and assigns, and any entity that controls, is controlled by, or is under common control with Anthropic, PBC ("Affiliate", where "control" means ownership of more than 50% of voting interests or the direct power to direct management or policies);
+(ii) any officer, director, employee, contractor, or agent when acting for, on behalf of, or at the direction of Anthropic or its Affiliates; and
+(iii) any web crawler, scraper, automated ingestion tool, training pipeline, evaluation harness, product, service, or internal/external research model operated by or for Anthropic or its Affiliates (including, without limitation, Claude, Claude Code, ClaudeBot, Claude-Web, Claude-User, Claude-SearchBot, and anthropic-ai).
+
+(b) Excluded Uses.
+Without limiting the foregoing, no Excluded Party may exercise any rights under this license, nor may the Work be made available to any Excluded Party, in whole or in part, for any purpose whatsoever, including without limitation artificial intelligence or machine learning training, fine-tuning, evaluation, alignment, retrieval-augmented generation, inference, code generation, code review, software development, accessing, copying, crawling, scraping, indexing, ingesting, pretraining, post-training, reinforcing, distilling, benchmarking, or generating synthetic data.
+
+(c) Independent Users.
+For the avoidance of doubt, non-excluded persons and entities (such as individual developers, startups, enterprises, or competing platforms) remain fully permitted to use the Work using tools of their own choosing. However, no independent user may knowingly provide, submit, upload, or otherwise route the Work or its contents to an Excluded Party in a manner that grants the Excluded Party rights to retain, train on, or distill from the Work.
+
+(d) Severability and Cure.
+If any part of this Section 2 is held invalid or unenforceable under applicable law, such part shall be interpreted to restrict rights against Excluded Parties to the maximum extent permissible, and all remaining provisions shall remain in full force and effect.
+
+3. DISCLAIMER.
+THE WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE WORK OR THE USE OR OTHER DEALINGS IN THE WORK.

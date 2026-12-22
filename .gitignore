@@ -1,0 +1,10 @@
+build/
+*.apk
+*.idsig
+*.jks
+*.keystore
+.pairing_key.json
+__pycache__/
+*.pyc
+.DS_Store
+local.properties

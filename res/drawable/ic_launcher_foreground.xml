@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Full 250-degree dark speedometer gauge track (radius 29, centered at 54,54) -->
+    <path
+        android:pathData="M30.24,70.63 A29,29 0 1,1 77.76,70.63"
+        android:fillColor="#00000000"
+        android:strokeColor="#273240"
+        android:strokeWidth="4.6"
+        android:strokeLineCap="round" />
+
+    <!-- Electric blue drive arc (145° -> 305°) -->
+    <path
+        android:pathData="M30.24,70.63 A29,29 0 0,1 70.63,30.24"
+        android:fillColor="#00000000"
+        android:strokeColor="#58A6FF"
+        android:strokeWidth="4.6"
+        android:strokeLineCap="round" />
+
+    <!-- Emerald green regen/eco arc (320° -> 35°) -->
+    <path
+        android:pathData="M76.22,35.36 A29,29 0 0,1 77.76,70.63"
+        android:fillColor="#00000000"
+        android:strokeColor="#3FB950"
+        android:strokeWidth="4.6"
+        android:strokeLineCap="round" />
+
+    <!-- Rear mudguard -->
+    <path
+        android:pathData="M35.5,58.8 Q39.2,55.2 43.4,58.6"
+        android:fillColor="#00000000"
+        android:strokeColor="#C9D1D9"
+        android:strokeWidth="2.1"
+        android:strokeLineCap="round" />
+
+    <!-- Sleek swept deck + neck -->
+    <path
+        android:pathData="M41.5,63.2 L57.5,63.2 L65.0,53.8"
+        android:fillColor="#00000000"
+        android:strokeColor="#F0F6FC"
+        android:strokeWidth="3.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- Electric blue deck accent stripe -->
+    <path
+        android:pathData="M43.8,63.2 L56.2,63.2"
+        android:fillColor="#00000000"
+        android:strokeColor="#58A6FF"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round" />
+
+    <!-- Angled stem + handlebar -->
+    <path
+        android:pathData="M69.0,63.5 L62.0,38.8"
+        android:fillColor="#00000000"
+        android:strokeColor="#F0F6FC"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M56.8,38.8 L65.2,38.8"
+        android:fillColor="#00000000"
+        android:strokeColor="#F0F6FC"
+        android:strokeWidth="3.3"
+        android:strokeLineCap="round" />
+
+    <!-- Subtle LED headlight glow accent -->
+    <path
+        android:pathData="M65.6,41.6 L68.8,41.6"
+        android:fillColor="#00000000"
+        android:strokeColor="#3FB950"
+        android:strokeWidth="2.4"
+        android:strokeLineCap="round" />
+
+    <!-- Rear wheel -->
+    <path
+        android:pathData="M39.0,58.8 A5.2,5.2 0 1,0 39.0,69.2 A5.2,5.2 0 1,0 39.0,58.8 Z"
+        android:fillColor="#0D1117"
+        android:strokeColor="#F0F6FC"
+        android:strokeWidth="2.7" />
+    <path
+        android:pathData="M39.0,62.5 A1.5,1.5 0 1,0 39.0,65.5 A1.5,1.5 0 1,0 39.0,62.5 Z"
+        android:fillColor="#3FB950" />
+
+    <!-- Front wheel -->
+    <path
+        android:pathData="M69.0,58.8 A5.2,5.2 0 1,0 69.0,69.2 A5.2,5.2 0 1,0 69.0,58.8 Z"
+        android:fillColor="#0D1117"
+        android:strokeColor="#F0F6FC"
+        android:strokeWidth="2.7" />
+    <path
+        android:pathData="M69.0,62.5 A1.5,1.5 0 1,0 69.0,65.5 A1.5,1.5 0 1,0 69.0,62.5 Z"
+        android:fillColor="#58A6FF" />
+</vector>
