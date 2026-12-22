@@ -1,5 +1,9 @@
 package dev.openf3.app.proto;
 
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+
 /**
  * Immutable telemetry snapshot for the dashboard UI and persistent notification.
  */
@@ -117,6 +121,18 @@ public final class ScooterState {
         this.hasLearnedRange = b.hasLearnedRange;
         this.learnedKmPerPct = b.learnedKmPerPct;
         this.pausedUntilMs = b.pausedUntilMs;
+    }
+
+    /** Formats minutes as h:mm (e.g. 383 -> "6:23"). */
+    public static String formatHm(int mins) {
+        int m = Math.max(0, mins);
+        return String.format(Locale.US, "%d:%02d", m / 60, m % 60);
+    }
+
+    /** Formats estimated wall-clock finish time HH:mm for {@code mins} from now. */
+    public static String formatFinishClock(int mins) {
+        long targetMs = System.currentTimeMillis() + Math.max(0, mins) * 60_000L;
+        return new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date(targetMs));
     }
 
     /** Estimated remaining km down to {@code floorPct} SOC (clamped at 0 when below reserve). */

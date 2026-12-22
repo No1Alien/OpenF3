@@ -878,7 +878,7 @@ public final class ScooterService extends Service {
         state.linkState = ScooterState.LinkState.CONNECTED;
         state.updatedMs = now;
         state.statusText = state.charging
-                ? String.format(Locale.US, "Charging · %.2f A", state.curC100 / 100.0)
+                ? String.format(Locale.US, "Charging · %.2f A", Math.abs(state.curC100) / 100.0)
                 : (state.awake ? "Unlocked / On" : "Locked / Standby");
         publishAndNotify();
         // If Google Maps was already navigating before power-on / reconnect, push it to the TFT now.
@@ -1336,8 +1336,10 @@ public final class ScooterService extends Service {
             String rangePrefix = s.hasLearnedRange ? "" : "~";
             title = s.batteryPct + "% · " + lockLabel + " · " + tempC + "°C" + (s.charging ? " ⚡" : "");
             if (s.charging && s.timeFullMin > 0) {
-                text = String.format(Locale.US, "Charging %d min left · %s%.1f km · Odo %.1f km",
-                        s.timeFullMin, rangePrefix, realKm, s.odoDm / 10.0);
+                text = String.format(Locale.US, "Charging %s left · finish at %s · %s%.1f km",
+                        ScooterState.formatHm(s.timeFullMin),
+                        ScooterState.formatFinishClock(s.timeFullMin),
+                        rangePrefix, realKm);
             } else if (s.currentTripDm >= 1) {
                 text = String.format(Locale.US, "Trip %.1f km · Chg %.1f km · %s%.1f km left",
                         s.currentTripDm / 10.0, s.sinceChargeDm / 10.0, rangePrefix, realKm);

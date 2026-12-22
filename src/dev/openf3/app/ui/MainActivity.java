@@ -1350,7 +1350,8 @@ public final class MainActivity extends Activity implements ScooterStateBus.List
         tvWatt.setText(String.format(Locale.US, "%.0f W", w));
         if (s.charging) {
             tvBatteryMeta.setText(s.timeFullMin > 0
-                    ? ("⚡ Charging · " + s.timeFullMin + " min remaining")
+                    ? ("⚡ Charging · " + ScooterState.formatHm(s.timeFullMin)
+                            + " remaining · finish at " + ScooterState.formatFinishClock(s.timeFullMin))
                     : "⚡ Charging");
             tvBatteryMeta.setTextColor(GREEN_TXT);
         } else {
