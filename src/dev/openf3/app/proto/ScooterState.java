@@ -43,6 +43,7 @@ public final class ScooterState {
     public final int alarmLevel;
     public final int chargeLimitPct;
     public final int timeFullMin;
+    public final long chargeFinishMs; // wall-clock finish timestamp frozen at last live charging poll
     public final int speedRaw;
     public final long odoDm;       // 0.1 km units (10675 = 1067.5 km)
     public final int rangeKm100;   // 0.01 km units (4140 = 41.40 km)
@@ -93,6 +94,7 @@ public final class ScooterState {
         this.alarmLevel = b.alarmLevel;
         this.chargeLimitPct = b.chargeLimitPct;
         this.timeFullMin = b.timeFullMin;
+        this.chargeFinishMs = b.chargeFinishMs;
         this.speedRaw = b.speedRaw;
         this.odoDm = b.odoDm;
         this.rangeKm100 = b.rangeKm100;
@@ -129,10 +131,19 @@ public final class ScooterState {
         return String.format(Locale.US, "%d:%02d", m / 60, m % 60);
     }
 
-    /** Formats estimated wall-clock finish time HH:mm for {@code mins} from now. */
-    public static String formatFinishClock(int mins) {
-        long targetMs = System.currentTimeMillis() + Math.max(0, mins) * 60_000L;
-        return new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date(targetMs));
+    /** Formats a wall-clock timestamp (epoch ms) as HH:mm. */
+    public static String formatClock(long epochMs) {
+        return new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date(epochMs));
+    }
+
+    /**
+     * Remaining charging minutes as of {@code nowMs}: uses live {@link #timeFullMin} when connected,
+     * or counts down toward the frozen {@link #chargeFinishMs} when disconnected.
+     */
+    public int chargeRemainingMin(long nowMs) {
+        if (!charging || chargeFinishMs <= 0L) return 0;
+        if (linkState == LinkState.CONNECTED) return Math.max(0, timeFullMin);
+        return Math.max(0, (int) Math.round((chargeFinishMs - nowMs) / 60_000.0));
     }
 
     /** Estimated remaining km down to {@code floorPct} SOC (clamped at 0 when below reserve). */
@@ -168,6 +179,7 @@ public final class ScooterState {
         b.alarmLevel = alarmLevel;
         b.chargeLimitPct = chargeLimitPct;
         b.timeFullMin = timeFullMin;
+        b.chargeFinishMs = chargeFinishMs;
         b.speedRaw = speedRaw;
         b.odoDm = odoDm;
         b.rangeKm100 = rangeKm100;
@@ -220,6 +232,7 @@ public final class ScooterState {
         public int alarmLevel;
         public int chargeLimitPct = 100;
         public int timeFullMin;
+        public long chargeFinishMs;
         public int speedRaw;
         public long odoDm;
         public int rangeKm100;

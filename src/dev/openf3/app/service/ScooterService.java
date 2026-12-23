@@ -1337,10 +1337,10 @@ public final class ScooterService extends Service {
             double realKm = s.realRangeKm(ScooterState.RESERVE_PCT);
             String rangePrefix = s.hasLearnedRange ? "" : "~";
             title = s.batteryPct + "% · " + lockLabel + " · " + tempC + "°C" + (s.charging ? " ⚡" : "");
-            if (s.charging && s.timeFullMin > 0) {
+            if (s.charging && s.chargeFinishMs > 0L) {
                 text = String.format(Locale.US, "Charging %s left · finish at %s · %s%.1f km",
                         ScooterState.formatHm(s.timeFullMin),
-                        ScooterState.formatFinishClock(s.timeFullMin),
+                        ScooterState.formatClock(s.chargeFinishMs),
                         rangePrefix, realKm);
             } else if (s.currentTripDm >= 1) {
                 text = String.format(Locale.US, "Trip %.1f km · Chg %.1f km · %s%.1f km left",
@@ -1351,21 +1351,35 @@ public final class ScooterService extends Service {
             }
         } else if (s.linkState == ScooterState.LinkState.PAUSED) {
             String seen = formatLastSeen(s.updatedMs);
+            String chgBolt = s.charging ? " ⚡" : "";
             title = s.hasTelemetry
                     ? (s.batteryPct + "% · " + (s.awake ? "Unlocked" : "Locked")
-                            + (seen.isEmpty() ? "" : " (" + seen + ")") + " · Paused")
+                            + (seen.isEmpty() ? "" : " (" + seen + ")") + chgBolt + " · Paused")
                     : "Paused";
-            text = seen.isEmpty() ? "Auto-connect paused" : ("Last seen " + seen + " · Auto-connect paused");
+            if (s.hasTelemetry && s.charging && s.chargeFinishMs > 0L) {
+                String est = (System.currentTimeMillis() < s.chargeFinishMs ? "Est. finish at " : "Est. done at ")
+                        + ScooterState.formatClock(s.chargeFinishMs);
+                text = est + " · Auto-connect paused";
+            } else {
+                text = seen.isEmpty() ? "Auto-connect paused" : ("Last seen " + seen + " · Auto-connect paused");
+            }
         } else if (s.linkState == ScooterState.LinkState.PAIRING_WAIT_BUTTON) {
             title = "Pairing";
             text = s.statusText;
         } else {
             String seen = formatLastSeen(s.updatedMs);
+            String chgBolt = s.charging ? " ⚡" : "";
             title = s.hasTelemetry
                     ? (s.batteryPct + "% · " + (s.awake ? "Unlocked" : "Locked")
-                            + (seen.isEmpty() ? " (last)" : " (" + seen + ")"))
+                            + (seen.isEmpty() ? " (last)" : " (" + seen + ")") + chgBolt)
                     : "Waiting";
-            text = seen.isEmpty() ? "Watching for scooter" : ("Last seen " + seen + " · Watching for scooter");
+            if (s.hasTelemetry && s.charging && s.chargeFinishMs > 0L) {
+                String est = (System.currentTimeMillis() < s.chargeFinishMs ? "Est. finish at " : "Est. done at ")
+                        + ScooterState.formatClock(s.chargeFinishMs);
+                text = seen.isEmpty() ? est : (est + " · Last seen " + seen);
+            } else {
+                text = seen.isEmpty() ? "Watching for scooter" : ("Last seen " + seen + " · Watching for scooter");
+            }
         }
 
         int smallIcon = (s.hasTelemetry && s.awake)

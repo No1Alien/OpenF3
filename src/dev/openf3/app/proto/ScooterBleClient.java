@@ -418,9 +418,13 @@ public final class ScooterBleClient {
         if (cur != null && cur.length == 2) b.curC100 = -F3Regs.s16(cur);
         if (b.charging) {
             Integer tf = readU16(F3Regs.BOARD_BMS1, F3Regs.BMS_TIME_FULL);
-            if (tf != null) b.timeFullMin = tf;
+            if (tf != null) {
+                b.timeFullMin = tf;
+                b.chargeFinishMs = tf > 0 ? (System.currentTimeMillis() + tf * 60_000L) : 0L;
+            }
         } else {
             b.timeFullMin = 0;
+            b.chargeFinishMs = 0L;
         }
         return b;
     }

@@ -1349,10 +1349,22 @@ public final class MainActivity extends Activity implements ScooterStateBus.List
         tvCur.setText(String.format(Locale.US, "%.2f A", a));
         tvWatt.setText(String.format(Locale.US, "%.0f W", w));
         if (s.charging) {
-            tvBatteryMeta.setText(s.timeFullMin > 0
-                    ? ("⚡ Charging · " + ScooterState.formatHm(s.timeFullMin)
-                            + " remaining · finish at " + ScooterState.formatFinishClock(s.timeFullMin))
-                    : "⚡ Charging");
+            long finishMs = s.chargeFinishMs;
+            if (finishMs > 0L) {
+                String clock = ScooterState.formatClock(finishMs);
+                if (conn) {
+                    tvBatteryMeta.setText("⚡ Charging · " + ScooterState.formatHm(s.timeFullMin)
+                            + " remaining · finish at " + clock);
+                } else {
+                    int remMin = s.chargeRemainingMin(System.currentTimeMillis());
+                    tvBatteryMeta.setText(remMin > 0
+                            ? ("⚡ Charging (last) · ~" + ScooterState.formatHm(remMin)
+                                    + " left · finish at " + clock)
+                            : ("⚡ Charging (last) · est. done at " + clock));
+                }
+            } else {
+                tvBatteryMeta.setText(conn ? "⚡ Charging" : "⚡ Charging (last)");
+            }
             tvBatteryMeta.setTextColor(GREEN_TXT);
         } else {
             tvBatteryMeta.setText(s.awake ? "Ready to ride" : "Standby / Locked");
